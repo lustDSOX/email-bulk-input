@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Демо — форма добавления участников</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f2f5; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .card { background: #fff; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,.10); width: 560px; max-width: 100%; padding: 28px; }
+  .card-title { font-size: 18px; font-weight: 700; color: #111; margin-bottom: 4px; }
+  .card-sub { font-size: 13px; color: #888; margin-bottom: 20px; }
+  .chips-area { display: flex; flex-wrap: wrap; gap: 6px; min-height: 36px; margin-bottom: 14px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; background: #e8f0fe; color: #1a56db; border-radius: 20px; padding: 4px 10px 4px 8px; font-size: 13px; animation: popIn .15s ease; }
+  .chip-avatar { width: 22px; height: 22px; border-radius: 50%; background: #1a56db; color: #fff; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .chip-name { font-weight: 600; }
+  .chip-email { font-size: 11px; color: #5580c9; }
+  .chip-remove { cursor: pointer; color: #5580c9; font-size: 16px; line-height: 1; margin-left: 2px; opacity: .7; }
+  .chip-remove:hover { opacity: 1; }
+  @keyframes popIn { from { transform: scale(.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .input-wrapper { position: relative; }
+  .input-label { font-size: 12px; font-weight: 600; color: #555; margin-bottom: 6px; display: block; }
+  #emailInput { width: 100%; border: 2px solid #d0d5dd; border-radius: 8px; padding: 10px 14px; font-size: 14px; outline: none; transition: border-color .2s; color: #111; }
+  #emailInput:focus { border-color: #4f6ef7; }
+  .autocomplete-dropdown { position: absolute; top: calc(100% + 4px); left: 0; right: 0; background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.12); z-index: 100; overflow: hidden; display: none; }
+  .autocomplete-dropdown.visible { display: block; }
+  .dropdown-header { padding: 6px 12px; font-size: 11px; color: #999; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; background: #fafafa; border-bottom: 1px solid #f0f0f0; }
+  .suggestion-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer; transition: background .1s; }
+  .suggestion-item:hover, .suggestion-item.active { background: #f0f4ff; }
+  .suggestion-avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #4f6ef7, #7c3aed); color: #fff; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .suggestion-info { flex: 1; min-width: 0; }
+  .suggestion-name { font-size: 13px; font-weight: 600; color: #111; }
+  .suggestion-email { font-size: 12px; color: #888; }
+  .suggestion-badge { font-size: 10px; background: #dcfce7; color: #15803d; border-radius: 4px; padding: 2px 6px; font-weight: 600; }
+  .search-status { padding: 10px 12px; font-size: 13px; color: #888; display: flex; align-items: center; gap: 8px; }
+  .spinner { width: 14px; height: 14px; border: 2px solid #e5e7eb; border-top-color: #4f6ef7; border-radius: 50%; animation: spin .6s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .hint-bar { margin-top: 12px; font-size: 12px; color: #999; display: flex; align-items: center; gap: 4px; }
+  kbd { background: #f3f4f6; border: 1px solid #d1d5db; border-radius: 4px; padding: 1px 5px; font-size: 11px; }
+  .log-section { margin-top: 24px; }
+  .log-title { font-size: 12px; font-weight: 700; color: #555; margin-bottom: 6px; text-transform: uppercase; letter-spacing: .04em; }
+  .log { background: #0f172a; border-radius: 8px; padding: 10px 12px; font-size: 12px; font-family: 'Courier New', monospace; color: #94a3b8; max-height: 160px; overflow-y: auto; line-height: 1.7; }
+  .log .ok { color: #4ade80; } .log .inf { color: #60a5fa; } .log .warn { color: #fbbf24; }
+  .clear-btn { margin-top: 14px; background: none; border: 1px solid #e5e7eb; border-radius: 6px; padding: 6px 14px; font-size: 12px; color: #666; cursor: pointer; }
+  .clear-btn:hover { background: #f9fafb; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="card-title">Добавить участников</div>
+  <div class="card-sub">Введите емейл — система найдёт пользователя</div>
+  <div class="chips-area" id="chipsArea"></div>
+  <div class="input-wrapper">
+    <label class="input-label" for="emailInput">Емейл участника</label>
+    <input type="text" id="emailInput" autocomplete="off" placeholder="Введите емейл и нажмите Enter...">
+    <div class="autocomplete-dropdown" id="dropdown" role="listbox"></div>
+  </div>
+  <div class="hint-bar"><span>Нажмите</span><kbd>Enter</kbd><span>чтобы выбрать пользователя</span></div>
+  <button class="clear-btn" onclick="clearAll()">🗑 Очистить всё</button>
+  <div class="log-section">
+    <div class="log-title">📋 Лог событий</div>
+    <div class="log" id="log"></div>
+  </div>
+</div>
+
+<script>
+const USERS_DB = [
+  { name: 'Ирина Пономаренко',  email: 'irinag.8282@mail.ru',   role: 'Менеджер' },
+  { name: 'ИП Кешишьян В.М.',   email: 'bakulina68@list.ru',    role: 'Партнёр' },
+  { name: 'ООО Стройдом',       email: 'stroydomsaf@gmail.com', role: 'Клиент' },
+  { name: 'Оксана Соловьёва',   email: 'depozit@inbox.ru',      role: 'Бухгалтер' },
+  { name: 'Алексей Петров',     email: 'a.petrov@company.ru',   role: 'Директор' },
+  { name: 'Мария Захарова',     email: 'm.zakharova@corp.com',  role: 'Аналитик' },
+  { name: 'Дмитрий Волков',     email: 'd.volkov@example.org',  role: 'Разработчик' },
+  { name: 'Светлана Орлова',    email: 's.orlova@mail.ru',      role: 'Дизайнер' },
+];
+
+let currentUser = null, searchTimer = null;
+let selectedEmails = new Set();
+const input = document.getElementById('emailInput');
+const dropdown = document.getElementById('dropdown');
+const logEl = document.getElementById('log');
+
+function addLog(msg, type = 'inf') {
+  const now = new Date().toLocaleTimeString('ru', { hour12: false });
+  const line = document.createElement('div');
+  line.innerHTML = `<span style="color:#475569">[${now}]</span> <span class="${type}">${msg}</span>`;
+  logEl.appendChild(line);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+function findUser(email) {
+  return USERS_DB.find(u => u.email.toLowerCase() === email.toLowerCase().trim()) || null;
+}
+
+function showSearching() {
+  dropdown.innerHTML = `<div class="search-status"><div class="spinner"></div><span>Поиск пользователя...</span></div>`;
+  dropdown.classList.add('visible');
+}
+
+function showSuggestion(user) {
+  const initials = user.name.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase();
+  dropdown.innerHTML = `
+    <div class="dropdown-header">Найден пользователь</div>
+    <div class="suggestion-item active" role="option" data-email="${user.email}">
+      <div class="suggestion-avatar">${initials}</div>
+      <div class="suggestion-info">
+        <div class="suggestion-name">${user.name}</div>
+        <div class="suggestion-email">${user.email}</div>
+      </div>
+      <span class="suggestion-badge">${user.role}</span>
+    </div>`;
+  dropdown.classList.add('visible');
+  dropdown.querySelector('.suggestion-item').addEventListener('click', selectCurrentUser);
+}
+
+function showNotFound(email) {
+  dropdown.innerHTML = `<div class="search-status" style="color:#ef4444">✗ Пользователь <b>${email}</b> не найден</div>`;
+  dropdown.classList.add('visible');
+}
+
+function hideDropdown() {
+  dropdown.classList.remove('visible');
+  dropdown.innerHTML = '';
+  currentUser = null;
+}
+
+function selectCurrentUser() {
+  if (!currentUser) return;
+  if (selectedEmails.has(currentUser.email)) {
+    addLog(`⚠ ${currentUser.email} — уже добавлен`, 'warn');
+    hideDropdown(); input.value = ''; return;
+  }
+  const initials = currentUser.name.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase();
+  const chip = document.createElement('div');
+  chip.className = 'chip';
+  chip.innerHTML = `
+    <div class="chip-avatar">${initials}</div>
+    <div><div class="chip-name">${currentUser.name}</div><div class="chip-email">${currentUser.email}</div></div>
+    <span class="chip-remove">&times;</span>`;
+  chip.querySelector('.chip-remove').addEventListener('click', () => {
+    selectedEmails.delete(currentUser.email);
+    chip.remove();
+  });
+  document.getElementById('chipsArea').appendChild(chip);
+  addLog(`✓ Добавлен: ${currentUser.name} &lt;${currentUser.email}&gt;`, 'ok');
+  selectedEmails.add(currentUser.email);
+  hideDropdown(); input.value = ''; input.focus();
+}
+
+input.addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  const val = input.value.trim();
+  if (!val) { hideDropdown(); return; }
+  showSearching();
+  addLog(`🔍 Поиск: ${val}`, 'inf');
+  searchTimer = setTimeout(() => {
+    const user = findUser(val);
+    if (user) { currentUser = user; showSuggestion(user); addLog(`💡 Найден: ${user.name} — нажмите Enter`, 'ok'); }
+    else      { currentUser = null; showNotFound(val); addLog(`✗ Не найден: ${val}`, 'warn'); }
+  }, 300);
+});
+
+input.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    if (currentUser) selectCurrentUser();
+    else addLog('⚠ Enter нажат, пользователь не найден', 'warn');
+  }
+  if (e.key === 'Escape') { hideDropdown(); input.value = ''; }
+});
+
+document.addEventListener('click', (e) => { if (!e.target.closest('.input-wrapper')) hideDropdown(); });
+
+function clearAll() {
+  document.getElementById('chipsArea').innerHTML = '';
+  selectedEmails.clear(); input.value = ''; hideDropdown(); logEl.innerHTML = '';
+  addLog('🗑 Список очищен', 'warn');
+}
+
+addLog('✅ Страница готова. Кликните на поле ввода и запустите расширение', 'ok');
+addLog('Тестовые емейлы: irinag.8282@mail.ru, bakulina68@list.ru, stroydomsaf@gmail.com, depozit@inbox.ru', 'inf');
+</script>
+</body>
+</html>

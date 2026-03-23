@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Email Bulk Input</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <h2>📧 Email Bulk Input</h2>
+
+    <p class="hint">
+      1. Кликните на поле ввода емейлов на странице<br>
+      2. Вставьте/введите текст ниже и нажмите «Запустить»
+    </p>
+
+    <div class="field">
+      <label for="clipboardText">Текст с емейлами</label>
+      <textarea id="clipboardText" rows="5"
+        placeholder='Пример: Иван <ivan@mail.ru>, "ООО Ромашка" <info@romashka.com>'
+      ></textarea>
+    </div>
+
+    <div id="emailsPreview" class="preview" style="display:none">
+      <span class="preview-label">Найдено емейлов: <b id="emailCount">0</b></span>
+      <div id="emailsList"></div>
+    </div>
+
+    <details class="settings">
+      <summary>⚙ Настройки</summary>
+      <div class="settings-body">
+        <label>
+          Таймаут ожидания подсказки (мс)
+          <input type="number" id="suggestionTimeout" value="3000" min="500" max="15000" step="500">
+        </label>
+        <label>
+          Задержка между емейлами (мс)
+          <input type="number" id="delayBetween" value="600" min="100" max="5000" step="100">
+        </label>
+      </div>
+    </details>
+
+    <div class="buttons">
+      <button id="readClipboardBtn">📋 Из буфера</button>
+      <button id="startBtn" disabled>▶ Запустить</button>
+    </div>
+
+    <div id="progress" style="display:none">
+      <div class="progress-track"><div id="progressBar"></div></div>
+      <div id="progressText" class="progress-text"></div>
+    </div>
+
+    <div id="status"></div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
